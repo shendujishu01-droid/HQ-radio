@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HQ-9000 PRO 全球数字与上边带接收机</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    :root {
+      --bg-canvas: #e8eef5;
+      --chassis-top: #ffffff;
+      --chassis-mid: #eef2f6;
+      --chassis-bot: #d8e1eb;
+      --lcd-bg: #0b1812;
+      --lcd-grid: rgba(52, 211, 153, 0.045);
+      --amber: #fbbf24;
+      --amber-glow: rgba(251, 191, 36, 0.42);
+      --green: #34d399;
+      --cyan: #38bdf8;
+      --red: #ef4444;
+      --ink: #1e293b;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.9), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(148, 163, 184, 0.28), transparent 50%),
+        var(--bg-canvas);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+    }
+
+    .stage {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 46px 14px 28px;
+    }
+
+    .radio-shell {
+      position: relative;
+      width: 400px;
+      max-width: 100%;
+    }
+
+    /* 可点击展开/收起的伸缩拉杆天线 */
+    .antenna-wrap {
+      position: absolute;
+      top: -10px;
+      left: 26px;
+      z-index: 1;
+      cursor: pointer;
+    }
+
+    .antenna-pivot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #94a3b8, #334155);
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 3px 6px rgba(15, 23, 42, 0.35);
+      position: relative;
+      z-index: 3;
+    }
+
+    .antenna-mast {
+      position: absolute;
+      left: 7px;
+      bottom: 7px;
+      width: 105px;
+      height: 5px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 48%, #475569 100%);
+      transform-origin: left center;
+      transform: rotate(-18deg);
+      transition: width 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 3px 7px rgba(15, 23, 42, 0.18);
+      z-index: 2;
+    }
+
+    .antenna-wrap.extended .antenna-mast {
+      width: 270px;
+    }
+
+    .antenna-ball {
+      position: absolute;
+      right: -4px;
+      top: -2px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #475569);
+    }
+
+    .antenna-tag {
+      position: absolute;
+      top: -26px;
+      left: 76px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(6px);
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 2px 9px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .antenna-lamp {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: all 0.25s;
+    }
+
+    .antenna-wrap.extended .antenna-lamp {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    /* 主机机身 */
+    .chassis {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(175deg, var(--chassis-top) 0%, var(--chassis-mid) 52%, var(--chassis-bot) 100%);
+      border-radius: 26px;
+      padding: 18px 16px 20px;
+      border: 1px solid #cbd5e1;
+      box-shadow:
+        0 22px 42px -12px rgba(15, 23, 42, 0.24),
+        0 4px 12px rgba(15, 23, 42, 0.08),
+        inset 0 2px 2px rgba(255, 255, 255, 0.95),
+        inset 0 -3px 6px rgba(148, 163, 184, 0.45);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-chip {
+      font-size: 10px;
+      font-weight: 800;
+      color: #047857;
+      background: #d1fae5;
+      border: 1px solid #6ee7b7;
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .right-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .band-chip {
+      font-size: 11px;
+      font-weight: 800;
+      color: #334155;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 2px 8px;
+    }
+
+    .signal-meter {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 15px;
+    }
+
+    .s-bar {
+      width: 4px;
+      border-radius: 1.5px;
+      background: #cbd5e1;
+      transition: all 0.2s;
+    }
+    .s-bar:nth-child(1) { height: 4px; }
+    .s-bar:nth-child(2) { height: 8px; }
+    .s-bar:nth-child(3) { height: 11px; }
+    .s-bar:nth-child(4) { height: 15px; }
+    .s-bar.lit {
+      background: #10b981;
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.65);
+    }
+
+    /* 深墨绿液晶屏 */
+    .lcd {
+      background-color: var(--lcd-bg);
+      background-image:
+        linear-gradient(to right, var(--lcd-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--lcd-grid) 1px, transparent 1px);
+      background-size: 16px 16px;
+      border-radius: 16px;
+      padding: 13px 14px 15px;
+      border: 3px solid #1e293b;
+      box-shadow:
+        inset 0 5px 14px rgba(0, 0, 0, 0.9),
+        0 1px 0 rgba(255, 255, 255, 0.85);
+      transition: filter 0.25s;
+    }
+
+    .chassis.off .lcd {
+      filter: brightness(0.42) saturate(0.45);
+    }
+
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .led-group {
+      display: flex;
+      gap: 14px;
+    }
+
+    .led-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #475569;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #1e293b;
+    }
+
+    .led-item.locked.on {
+      color: var(--green);
+    }
+    .led-item.locked.on .dot {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .led-item.live.on {
+      color: #fca5a5;
+    }
+    .led-item.live.on .dot {
+      background: var(--red);
+      box-shadow: 0 0 9px var(--red);
+      animation: blinkLive 1.4s infinite;
+    }
+
+    @keyframes blinkLive {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .ssb-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      opacity: 0.35;
+    }
+    .ssb-tag.active {
+      opacity: 1;
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    /* 频率大屏与直输 */
+    .freq-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .freq-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--amber);
+      text-shadow: 0 0 14px var(--amber-glow);
+      line-height: 1;
+      letter-spacing: -0.8px;
+    }
+
+    .freq-unit {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fde68a;
+      margin-left: 3px;
+    }
+
+    .direct-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      border-radius: 8px;
+      padding: 4px 6px;
+    }
+
+    .direct-box span {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .direct-box input {
+      width: 62px;
+      background: #06100b;
+      border: 1px solid #334155;
+      border-radius: 5px;
+      color: var(--amber);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      padding: 3px 2px;
+      outline: none;
+    }
+
+    .direct-box input:focus {
+      border-color: var(--amber);
+    }
+
+    /* 翠绿电台名与实时频谱画布 */
+    .station-line {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--green);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 8px;
+      text-shadow: 0 0 8px rgba(52, 211, 153, 0.25);
+    }
+
+    #scopeCanvas {
+      width: 100%;
+      height: 36px;
+      display: block;
+      border-radius: 7px;
+      background: rgba(2, 10, 6, 0.75);
+      border: 1px solid rgba(52, 211, 153, 0.16);
+      margin-bottom: 12px;
+    }
+
+    /* 调谐滑块 */
+    .slider-block {
+      margin-bottom: 11px;
+    }
+    .slider-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .ruler {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+
+    .bfo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #7dd3fc;
+      margin-bottom: 4px;
+    }
+
+    .bfo-zero {
+      background: rgba(56, 189, 248, 0.14);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 4px;
+      background: #1e293b;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
+      outline: none;
+    }
+
+    input[type="range"].tune-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--red);
+      border: 2px solid #fecaca;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+      cursor: pointer;
+    }
+
+    input[type="range"].tune-slider::-moz-range-thumb {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--red);
+      border: 2px solid #fecaca;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+      cursor: pointer;
+    }
+
+    input[type="range"].bfo-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 0 9px rgba(56, 189, 248, 0.85);
+      cursor: pointer;
+    }
+
+    input[type="range"].bfo-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 0 9px rgba(56, 189, 248, 0.85);
+      cursor: pointer;
+    }
+
+    /* 物理按键行 */
+    .key-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .key-btn {
+      height: 42px;
+      border-radius: 11px;
+      border: none;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s, box-shadow 0.2s;
+    }
+
+    .key-btn:active {
+      transform: translateY(2px);
+    }
+
+    .btn-pwr {
+      color: #ffffff;
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 4px 10px rgba(5, 150, 105, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .chassis.off .btn-pwr {
+      background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+      box-shadow: 0 4px 8px rgba(71, 85, 105, 0.25);
+    }
+
+    .btn-bnd {
+      color: #0f172a;
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 3px 6px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
+    }
+
+    /* 音量与随机切台条 */
+    .utility-row {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 10px;
+      align-items: center;
+      margin-top: 11px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 7px 10px;
+    }
+
+    .vol-box {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .vol-box input[type="range"] {
+      height: 5px;
+      background: #cbd5e1;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .vol-box input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #0f172a;
+      cursor: pointer;
+    }
+
+    .btn-rand {
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #94a3b8;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-rand:active {
+      transform: translateY(1px);
+    }
+
+    /* 全球搜索栏 */
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      padding: 0 11px;
+      font-size: 12px;
+      color: #0f172a;
+      outline: none;
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .search-bar input:focus {
+      border-color: #059669;
+    }
+
+    .btn-find {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(180deg, #059669 0%, #047857 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(4, 120, 87, 0.25);
+    }
+
+    .btn-find:active {
+      transform: translateY(1px);
+    }
+
+    .list-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      margin-bottom: 7px;
+      padding: 0 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .link-btn {
+      color: #047857;
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .station-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      max-height: 174px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .st-item {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 9px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.14s;
+      min-width: 0;
+    }
+
+    .st-item:hover {
+      border-color: #10b981;
+      background: #ecfdf5;
+    }
+
+    .st-item.active {
+      background: #0b1812;
+      border-color: #10b981;
+    }
+
+    .st-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .st-item.active .st-name {
+      color: var(--green);
+    }
+
+    .st-sub {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .st-item.active .st-sub {
+      color: #fde68a;
+    }
+
+    .empty-tip {
+      grid-column: span 2;
+      text-align: center;
+      padding: 16px 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="radio-shell">
+      <!-- 伸缩拉杆天线 -->
+      <div class="antenna-wrap" id="antennaWrap" onclick="toggleAntenna()">
+        <div class="antenna-pivot"></div>
+        <div class="antenna-mast">
+          <div class="antenna-ball"></div>
+        </div>
+        <div class="antenna-tag">
+          <span class="antenna-lamp"></span>
+          <span id="antennaStatus">拉杆天线已收起 (点击展开)</span>
+        </div>
+      </div>
+
+      <!-- 银白渐变机身 -->
+      <div class="chassis off" id="chassis">
+        <div class="top-bar">
+          <div class="brand">
+            <span>HQ-9000</span>
+            <span class="brand-chip">FM / AM / USB</span>
+          </div>
+          <div class="right-cluster">
+            <span class="band-chip" id="topBandLabel">FM</span>
+            <div class="signal-meter" id="signalMeter" title="信号强度">
+              <span class="s-bar"></span>
+              <span class="s-bar"></span>
+              <span class="s-bar"></span>
+              <span class="s-bar"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 深墨绿液晶显示 -->
+        <div class="lcd">
+          <div class="status-strip">
+            <div class="led-group">
+              <div class="led-item locked" id="ledLocked">
+                <span class="dot"></span>
+                <span>调谐锁定</span>
+              </div>
+              <div class="led-item live" id="ledLive">
+                <span class="dot"></span>
+                <span>正在直播</span>
+              </div>
+            </div>
+            <span class="ssb-tag" id="ssbBadge">USB SSB</span>
+          </div>
+
+          <div class="freq-row">
+            <div>
+              <span class="freq-readout" id="freqOut">92.1</span><span class="freq-unit" id="unitOut">MHz</span>
+            </div>
+            <div class="direct-box">
+              <span>直输</span>
+              <input type="number" id="directFreq" step="0.1" value="92.1" />
+              <span id="directUnit">MHz</span>
+            </div>
+          </div>
+
+          <div class="station-line" id="stationOut">点击“电源开关”启动接收机</div>
+
+          <canvas id="scopeCanvas" width="340" height="36"></canvas>
+
+          <div class="slider-block">
+            <div class="ruler">
+              <span id="minMark">76.0</span>
+              <span id="midMark">92.0</span>
+              <span id="maxMark">108 MHz</span>
+            </div>
+            <input type="range" id="tuneSlider" class="tune-slider" min="76.0" max="108.0" step="0.1" value="92.1" />
+          </div>
+
+          <div class="slider-block">
+            <div class="bfo-top">
+              <span>BFO 拍频微调 (USB单边带解调): <strong id="bfoReadout">0 Hz</strong></span>
+              <button type="button" class="bfo-zero" onclick="resetBfo()">归零</button>
+            </div>
+            <input type="range" id="bfoSlider" class="bfo-slider" min="-1500" max="1500" step="10" value="0" />
+          </div>
+        </div>
+
+        <!-- 电源与三波段开关 -->
+        <div class="key-row">
+          <button type="button" class="key-btn btn-pwr" onclick="togglePower()">
+            <span>⏻</span>
+            <span id="pwrLabel">电源开关 (关)</span>
+          </button>
+          <button type="button" class="key-btn btn-bnd" onclick="cycleBand()">
+            <span id="bndLabel">波段: FM 调频</span>
+          </button>
+        </div>
+
+        <!-- 音量与随机全球切台 -->
+        <div class="utility-row">
+          <div class="vol-box">
+            <span>音量</span>
+            <input type="range" id="volSlider" min="0" max="100" value="80" />
+            <span id="volReadout">80%</span>
+          </div>
+          <button type="button" class="btn-rand" onclick="tuneRandomStation()">🎲 随机全球台</button>
+        </div>
+
+        <!-- 全球电台搜索 -->
+        <div class="search-bar">
+          <input type="text" id="searchInput" placeholder="搜全球电台 (如 Japan / Jazz / News / BBC)" onkeydown="if(event.key==='Enter') searchGlobal()" />
+          <button type="button" class="btn-find" onclick="searchGlobal()">🌍 全球搜台</button>
+        </div>
+
+        <div class="list-meta">
+          <span id="listTitle">▼ 预设电台列表 (支持列表内全波段选台)</span>
+          <button type="button" class="link-btn" onclick="loadGlobalDirectory()">刷新全球热门台</button>
+        </div>
+
+        <div class="station-list" id="stationList"></div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="streamAudio" crossorigin="anonymous" playsinline></audio>
+
+  <script>
+    const BAND_CONFIG = {
+      FM: {
+        code: 'FM',
+        btnText: '波段: FM 调频',
+        min: 76.0,
+        max: 108.0,
+        step: 0.1,
+        unit: 'MHz',
+        defaultFreq: 92.1
+      },
+      AM: {
+        code: 'AM',
+        btnText: '波段: AM 中波',
+        min: 530,
+        max: 1600,
+        step: 10,
+        unit: 'KHz',
+        defaultFreq: 720
+      },
+      USB: {
+        code: 'USB',
+        btnText: '波段: SW-USB',
+        min: 4000,
+        max: 12000,
+        step: 5,
+        unit: 'KHz',
+        defaultFreq: 7050
+      }
+    };
+
+    // 预设多波段流媒体（含 .m3u8 与音频流）
+    const PRESETS = [
+      { name: 'CNR 中国之声', country: 'CN', band: 'FM', freq: 106.1, url: 'https://ngcdn001.cnr.cn/live/zgzs/index.m3u8' },
+      { name: 'CNR 音乐之声', country: 'CN', band: 'FM', freq: 90.0, url: 'https://ngcdn003.cnr.cn/live/yyzs/index.m3u8' },
+      { name: 'SomaFM Groove Salad', country: 'US', band: 'FM', freq: 92.1, url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
+      { name: 'LISTEN.moe J-Pop', country: 'JP', band: 'FM', freq: 80.2, url: 'https://listen.moe/stream' },
+      { name: 'CNR 经济之声', country: 'CN', band: 'AM', freq: 720, url: 'https://ngcdn002.cnr.cn/live/jjzs/index.m3u8' },
+      { name: 'BBC World Service', country: 'GB', band: 'AM', freq: 1296, url: 'https://stream.live.vc.bbcmedia.co.uk/bbc_world_service' },
+      { name: '短波 USB 业余信标', country: 'DX', band: 'USB', freq: 7050, url: 'https://ice1.somafm.com/defcon-128-mp3' },
+      { name: '短波 USB 气象/数据流', country: 'DX', band: 'USB', freq: 10000, url: 'https://ice1.somafm.com/dronezone-128-mp3' }
+    ];
+
+    const RADIO_MIRRORS = [
+      'https://de1.api.radio-browser.info',
+      'https://nl1.api.radio-browser.info',
+      'https://at1.api.radio-browser.info'
+    ];
+
+    let powered = false;
+    let antennaUp = false;
+    let bandKey = 'FM';
+    let freq = 92.1;
+    let bfoHz = 0;
+    let masterVol = 0.8;
+    let stations = [...PRESETS];
+    let lockedStation = null;
+    let hlsInstance = null;
+    let audioRetryTimer = null;
+
+    // Web Audio 节点
+    let ctx = null;
+    let noiseGain = null;
+    let noiseFilter = null;
+    let bfoOsc = null;
+    let bfoGain = null;
+    let streamSource = null;
+    let ssbFilter = null;
+    let streamGain = null;
+    let analyser = null;
+
+    const chassis = document.getElementById('chassis');
+    const freqOut = document.getElementById('freqOut');
+    const unitOut = document.getElementById('unitOut');
+    const directFreq = document.getElementById('directFreq');
+    const directUnit = document.getElementById('directUnit');
+    const stationOut = document.getElementById('stationOut');
+    const tuneSlider = document.getElementById('tuneSlider');
+    const bfoSlider = document.getElementById('bfoSlider');
+    const bfoReadout = document.getElementById('bfoReadout');
+    const ssbBadge = document.getElementById('ssbBadge');
+    const ledLocked = document.getElementById('ledLocked');
+    const ledLive = document.getElementById('ledLive');
+    const audioEl = document.getElementById('streamAudio');
+    const stationListEl = document.getElementById('stationList');
+    const scopeCanvas = document.getElementById('scopeCanvas');
+    const scopeCtx = scopeCanvas.getContext('2d');
+
+    function initAudioGraph() {
+      if (ctx) {
+        if (ctx.state === 'suspended') ctx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+
+      // 白噪音发生器
+      const len = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = buf;
+      noiseSrc.loop = true;
+
+      noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'bandpass';
+      noiseFilter.frequency.value = 1400;
+      noiseFilter.Q.value = 0.9;
+
+      noiseGain = ctx.createGain();
+      noiseGain.gain.value = 0;
+
+      noiseSrc.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseSrc.start();
+
+      // BFO 拍频振荡器（USB 单边带微调听感）
+      bfoOsc = ctx.createOscillator();
+      bfoOsc.type = 'sine';
+      bfoOsc.frequency.value = 600;
+
+      bfoGain = ctx.createGain();
+      bfoGain.gain.value = 0;
+
+      bfoOsc.connect(bfoGain);
+      bfoOsc.start();
+
+      // 直播流 -> 高通滤波（USB上边带特性） -> 增益 -> 分析器 -> 输出
+      streamGain = ctx.createGain();
+      streamGain.gain.value = masterVol;
+
+      ssbFilter = ctx.createBiquadFilter();
+      ssbFilter.type = 'highpass';
+      ssbFilter.frequency.value = 20;
+
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+
+      try {
+        streamSource = ctx.createMediaElementSource(audioEl);
+        streamSource.connect(ssbFilter);
+        ssbFilter.connect(streamGain);
+      } catch (e) {
+        // 极端情况下回退直出
+      }
+
+      streamGain.connect(analyser);
+      noiseGain.connect(analyser);
+      bfoGain.connect(analyser);
+      analyser.connect(ctx.destination);
+
+      drawScope();
+    }
+
+    function applyAudioCharacteristics(signalLevel) {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (!powered) {
+        noiseGain.gain.setTargetAtTime(0, now, 0.04);
+        bfoGain.gain.setTargetAtTime(0, now, 0.04);
+        streamGain.gain.setTargetAtTime(0, now, 0.04);
+        audioEl.playbackRate = 1.0;
+        return;
+      }
+
+      streamGain.gain.setTargetAtTime(masterVol, now, 0.06);
+      const antFactor = antennaUp ? 0.55 : 1.0;
+
+      if (lockedStation) {
+        const residual = (4 - signalLevel) * 0.006 * antFactor;
+        noiseGain.gain.setTargetAtTime(residual, now, 0.08);
+      } else {
+        const staticAmp = (bandKey === 'FM' ? 0.028 : 0.048) * antFactor;
+        noiseGain.gain.setTargetAtTime(staticAmp, now, 0.08);
+      }
+
+      if (bandKey === 'USB') {
+        ssbBadge.classList.add('active');
+        // USB 模式突出高频边带，BFO 偏移改变拍频音高与播放音调
+        ssbFilter.frequency.setTargetAtTime(320 + Math.abs(bfoHz) * 0.12, now, 0.05);
+        noiseFilter.type = 'bandpass';
+        noiseFilter.frequency.setTargetAtTime(2100 + bfoHz * 0.4, now, 0.05);
+
+        const beatHz = Math.max(110, 620 + bfoHz * 0.45);
+        bfoOsc.frequency.setTargetAtTime(beatHz, now, 0.05);
+        const beatGain = lockedStation
+          ? Math.min(0.028, (Math.abs(bfoHz) / 1500) * 0.026 + 0.003)
+          : Math.min(0.045, (Math.abs(bfoHz) / 1500) * 0.04 + 0.008);
+        bfoGain.gain.setTargetAtTime(beatGain, now, 0.05);
+        audioEl.playbackRate = Math.max(0.82, Math.min(1.22, 1 + bfoHz / 12000));
+      } else {
+        ssbBadge.classList.remove('active');
+        ssbFilter.frequency.setTargetAtTime(bandKey === 'AM' ? 90 : 20, now, 0.05);
+        noiseFilter.type = 'lowpass';
+        noiseFilter.frequency.setTargetAtTime(bandKey === 'AM' ? 2400 : 4800, now, 0.05);
+        bfoGain.gain.setTargetAtTime(0, now, 0.05);
+        audioEl.playbackRate = 1.0;
+      }
+    }
+
+    function drawScope() {
+      requestAnimationFrame(drawScope);
+      const w = scopeCanvas.width;
+      const h = scopeCanvas.height;
+      scopeCtx.clearRect(0, 0, w, h);
+
+      // 中线
+      scopeCtx.strokeStyle = 'rgba(52, 211, 153, 0.16)';
+      scopeCtx.lineWidth = 1;
+      scopeCtx.beginPath();
+      scopeCtx.moveTo(0, h / 2);
+      scopeCtx.lineTo(w, h / 2);
+      scopeCtx.stroke();
+
+      if (!powered || !analyser) return;
+
+      const bufLen = analyser.frequencyBinCount;
+      const data = new Uint8Array(bufLen);
+      analyser.getByteTimeDomainData(data);
+
+      scopeCtx.strokeStyle = lockedStation ? '#34d399' : '#fbbf24';
+      scopeCtx.lineWidth = 1.6;
+      scopeCtx.beginPath();
+
+      const slice = w / bufLen;
+      let x = 0;
+      for (let i = 0; i < bufLen; i++) {
+        const v = data[i] / 128.0;
+        const y = (v * h) / 2;
+        if (i === 0) scopeCtx.moveTo(x, y);
+        else scopeCtx.lineTo(x, y);
+        x += slice;
+      }
+      scopeCtx.stroke();
+    }
+
+    function toggleAntenna() {
+      antennaUp = !antennaUp;
+      const wrap = document.getElementById('antennaWrap');
+      const label = document.getElementById('antennaStatus');
+      if (antennaUp) {
+        wrap.classList.add('extended');
+        label.textContent = '拉杆天线已展开 (高灵敏度)';
+      } else {
+        wrap.classList.remove('extended');
+        label.textContent = '拉杆天线已收起 (点击展开)';
+      }
+      refreshTuning(false);
+    }
+
+    function togglePower() {
+      powered = !powered;
+      const pwrLabel = document.getElementById('pwrLabel');
+
+      if (powered) {
+        initAudioGraph();
+        chassis.classList.remove('off');
+        pwrLabel.textContent = '电源开关 (开)';
+        refreshTuning(true);
+      } else {
+        chassis.classList.add('off');
+        pwrLabel.textContent = '电源开关 (关)';
+        stopStream();
+        ledLocked.classList.remove('on');
+        ledLive.classList.remove('on');
+        setBars(0);
+        stationOut.textContent = '接收机已关机';
+        applyAudioCharacteristics(0);
+      }
+    }
+
+    function cycleBand() {
+      const order = ['FM', 'AM', 'USB'];
+      const next = order[(order.indexOf(bandKey) + 1) % order.length];
+      selectBand(next, null);
+    }
+
+    function selectBand(nextBand, targetFreq) {
+      bandKey = nextBand;
+      const cfg = BAND_CONFIG[bandKey];
+
+      document.getElementById('topBandLabel').textContent = cfg.code;
+      document.getElementById('bndLabel').textContent = cfg.btnText;
+      unitOut.textContent = cfg.unit;
+      directUnit.textContent = cfg.unit;
+
+      tuneSlider.min = cfg.min;
+      tuneSlider.max = cfg.max;
+      tuneSlider.step = cfg.step;
+
+      directFreq.min = cfg.min;
+      directFreq.max = cfg.max;
+      directFreq.step = cfg.step;
+
+      const mid = bandKey === 'FM'
+        ? ((cfg.min + cfg.max) / 2).toFixed(1)
+        : Math.round((cfg.min + cfg.max) / 2);
+
+      document.getElementById('minMark').textContent = bandKey === 'FM' ? cfg.min.toFixed(1) : cfg.min;
+      document.getElementById('midMark').textContent = mid;
+      document.getElementById('maxMark').textContent = `${cfg.max} ${cfg.unit}`;
+
+      setFrequency(targetFreq !== null ? targetFreq : cfg.defaultFreq, true);
+    }
+
+    function setFrequency(rawVal, forcePlay) {
+      const cfg = BAND_CONFIG[bandKey];
+      let val = parseFloat(rawVal);
+      if (Number.isNaN(val)) return;
+      val = Math.max(cfg.min, Math.min(cfg.max, val));
+      freq = bandKey === 'FM' ? Number(val.toFixed(1)) : Math.round(val);
+
+      const text = bandKey === 'FM' ? freq.toFixed(1) : String(freq);
+      freqOut.textContent = text;
+      tuneSlider.value = freq;
+      directFreq.value = text;
+
+      refreshTuning(Boolean(forcePlay));
+    }
+
+    function refreshTuning(forcePlay) {
+      if (!powered) return;
+
+      const tol = bandKey === 'FM' ? 0.15 : bandKey === 'AM' ? 15 : 10;
+      const found = stations.find(s => s.band === bandKey && Math.abs(s.freq - freq) <= tol) || null;
+
+      let bars = antennaUp ? 2 : 1;
+      if (found) bars = antennaUp ? 4 : 3;
+      setBars(bars);
+
+      if (found) {
+        ledLocked.classList.add('on');
+        const changed = !lockedStation || lockedStation.url !== found.url;
+        lockedStation = found;
+        const unit = BAND_CONFIG[bandKey].unit;
+        const fText = bandKey === 'FM' ? found.freq.toFixed(1) : found.freq;
+        stationOut.textContent = `♪ ${found.name} [${fText} ${unit}]`;
+        markActiveStation(found);
+        if (changed || forcePlay) startStream(found.url);
+      } else {
+        lockedStation = null;
+        ledLocked.classList.remove('on');
+        ledLive.classList.remove('on');
+        stationOut.textContent = antennaUp ? '调谐扫描中 (白噪音/干扰)' : '信号较弱 — 展开顶部天线试试';
+        markActiveStation(null);
+        stopStream();
+      }
+
+      applyAudioCharacteristics(bars);
+    }
+
+    function setBars(count) {
+      const els = document.querySelectorAll('#signalMeter .s-bar');
+      els.forEach((el, idx) => el.classList.toggle('lit', idx < count));
+    }
+
+    function startStream(url) {
+      stopStream();
+      if (!url) return;
+
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
+      stationOut.textContent = `⏳ 连接直播流: ${lockedStation ? lockedStation.name : ''}`;
+
+      const onReady = () => {
+        if (!powered || !lockedStation) return;
+        ledLive.classList.add('on');
+        const unit = BAND_CONFIG[bandKey].unit;
+        const fText = bandKey === 'FM' ? lockedStation.freq.toFixed(1) : lockedStation.freq;
+        stationOut.textContent = `♪ ${lockedStation.name} [${fText} ${unit}]`;
+      };
+
+      const onFail = () => {
+        if (!powered || !lockedStation) return;
+        ledLive.classList.remove('on');
+        stationOut.textContent = `⚠️ ${lockedStation.name} (当前流不可用/受限)`;
+      };
+
+      if (url.includes('.m3u8') && window.Hls && Hls.isSupported()) {
+        hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+        hlsInstance.loadSource(url);
+        hlsInstance.attachMedia(audioEl);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          audioEl.play().then(onReady).catch(onFail);
+        });
+        hlsInstance.on(Hls.Events.ERROR, (_, data) => {
+          if (data && data.fatal) onFail();
+        });
+      } else {
+        audioEl.src = url;
+        audioEl.play().then(onReady).catch(() => {
+          // 某些流需稍等缓冲再 play 一次
+          audioRetryTimer = setTimeout(() => {
+            if (powered && lockedStation) {
+              audioEl.play().then(onReady).catch(onFail);
+            }
+          }, 900);
+        });
+      }
+    }
+
+    function stopStream() {
+      if (audioRetryTimer) {
+        clearTimeout(audioRetryTimer);
+        audioRetryTimer = null;
+      }
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      audioEl.pause();
+      audioEl.removeAttribute('src');
+      audioEl.load();
+    }
+
+    function resetBfo() {
+      bfoHz = 0;
+      bfoSlider.value = 0;
+      bfoReadout.textContent = '0 Hz';
+      if (powered) refreshTuning(false);
+    }
+
+    function renderStations(list) {
+      stationListEl.innerHTML = '';
+      if (!list || list.length === 0) {
+        stationListEl.innerHTML = '<div class="empty-tip">没有找到匹配的电台，换个关键词或点“刷新全球热门台”</div>';
+        return;
+      }
+
+      list.forEach((st) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'st-item';
+        btn.dataset.url = st.url;
+
+        const fStr = st.band === 'FM' ? `${Number(st.freq).toFixed(1)} MHz` : `${st.freq} KHz`;
+        btn.innerHTML = `
+          <div class="st-name">${escapeHtml(st.name)}</div>
+          <div class="st-sub">${st.band} · ${fStr}${st.country ? ' · ' + escapeHtml(st.country) : ''}</div>
+        `;
+
+        btn.onclick = () => {
+          if (!powered) togglePower();
+          if (bandKey !== st.band) {
+            selectBand(st.band, st.freq);
+          } else {
+            setFrequency(st.freq, true);
+          }
+        };
+
+        stationListEl.appendChild(btn);
+      });
+
+      markActiveStation(lockedStation);
+    }
+
+    function markActiveStation(target) {
+      const items = stationListEl.querySelectorAll('.st-item');
+      items.forEach(item => {
+        item.classList.toggle('active', Boolean(target && item.dataset.url === target.url));
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function queryRadioBrowser(path) {
+      let lastErr = null;
+      for (const base of RADIO_MIRRORS) {
+        try {
+          const res = await fetch(`${base}${path}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          if (Array.isArray(json)) return json;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('所有全球节点均无响应');
+    }
+
+    function mapGlobalItems(rawList) {
+      const usable = rawList
+        .filter(item => item && item.name && item.url_resolved && item.url_resolved.startsWith('http'))
+        .slice(0, 20);
+
+      // 混合分配到 FM / AM / USB 方便任意波段直接锁定
+      return usable.map((item, idx) => {
+        const cleanUrl = item.url_resolved.replace(/^http:\/\//i, 'https://');
+        if (idx % 5 === 3) {
+          return {
+            name: item.name.trim(),
+            country: item.countrycode || 'GL',
+            band: 'AM',
+            freq: 540 + idx * 50,
+            url: cleanUrl
+          };
+        }
+        if (idx % 5 === 4) {
+          return {
+            name: item.name.trim(),
+            country: item.countrycode || 'DX',
+            band: 'USB',
+            freq: 4200 + idx * 350,
+            url: cleanUrl
+          };
+        }
+        return {
+          name: item.name.trim(),
+          country: item.countrycode || 'GL',
+          band: 'FM',
+          freq: Number((87.6 + idx * 1.0).toFixed(1)),
+          url: cleanUrl
+        };
+      });
+    }
+
+    async function searchGlobal() {
+      const q = document.getElementById('searchInput').value.trim();
+      if (!q) {
+        await loadGlobalDirectory();
+        return;
+      }
+
+      document.getElementById('listTitle').textContent = `▼ 全球搜索: "${q}"`;
+      stationListEl.innerHTML = '<div class="empty-tip">🌍 正在检索全球电台库...</div>';
+
+      try {
+        const data = await queryRadioBrowser(`/json/stations/search?name=${encodeURIComponent(q)}&limit=24&hidebroken=true&order=clickcount&reverse=true`);
+        const mapped = mapGlobalItems(data);
+        stations = mapped.length > 0 ? mapped : [...PRESETS];
+        renderStations(mapped);
+        if (mapped.length > 0) {
+          if (!powered) togglePower();
+          selectBand(mapped[0].band, mapped[0].freq);
+        }
+      } catch (e) {
+        stationListEl.innerHTML = '<div class="empty-tip">⚠️ 全球节点连接失败，已保留预设电台，可稍后重试</div>';
+      }
+    }
+
+    async function loadGlobalDirectory() {
+      document.getElementById('listTitle').textContent = '▼ 全球热门电台 (点击立即调谐)';
+      stationListEl.innerHTML = '<div class="empty-tip">📡 正在获取全球热门电台...</div>';
+
+      try {
+        const data = await queryRadioBrowser('/json/stations/topclick/24?hidebroken=true');
+        const mapped = mapGlobalItems(data);
+        if (mapped.length > 0) {
+          stations = [...PRESETS, ...mapped];
+          renderStations(stations);
+          return;
+        }
+      } catch (_) {}
+
+      stations = [...PRESETS];
+      renderStations(stations);
+    }
+
+    function tuneRandomStation() {
+      if (!stations.length) return;
+      const pick = stations[Math.floor(Math.random() * stations.length)];
+      if (!powered) togglePower();
+      if (bandKey !== pick.band) {
+        selectBand(pick.band, pick.freq);
+      } else {
+        setFrequency(pick.freq, true);
+      }
+    }
+
+    tuneSlider.addEventListener('input', (e) => setFrequency(e.target.value, false));
+    directFreq.addEventListener('change', (e) => setFrequency(e.target.value, true));
+    directFreq.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        setFrequency(e.target.value, true);
+        directFreq.blur();
+      }
+    });
+
+    bfoSlider.addEventListener('input', (e) => {
+      bfoHz = parseInt(e.target.value, 10) || 0;
+      bfoReadout.textContent = `${bfoHz > 0 ? '+' : ''}${bfoHz} Hz`;
+      if (powered) refreshTuning(false);
+    });
+
+    document.getElementById('volSlider').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10) || 0;
+      masterVol = v / 100;
+      document.getElementById('volReadout').textContent = `${v}%`;
+      if (streamGain && ctx && powered) {
+        streamGain.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.04);
+      }
+    });
+
+    // 初始渲染预设并尝试拉取全球热门台
+    renderStations(stations);
+    loadGlobalDirectory();
+  </script>
+</body>
+  </html>
